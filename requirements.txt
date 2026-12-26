@@ -1,0 +1,12 @@
+holidays>=0.60
+icechunk>=2.0
+lightgbm>=4.5
+mcp>=2.0,<3
+numpy>=2.0
+pandas>=2.2
+pyarrow>=17
+requests>=2.32
+statsmodels>=0.14.4
+xarray>=2025.1
+zarr>=3.0
+pytest>=8

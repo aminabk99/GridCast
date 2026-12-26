@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "gridcast": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "gridcast.server"],
+      "cwd": "${workspaceFolder}"
+    }
+  }
+}

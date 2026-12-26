@@ -1,0 +1,219 @@
+{
+ "test_year": [
+  "2025-12-01",
+  "2026-11-30"
+ ],
+ "our_share_of_combined": {
+  "ERCO": 0.45,
+  "ISNE": 0.3,
+  "MISO": 0.3,
+  "NYIS": 0.15,
+  "PJM": 0.45
+ },
+ "check_year": {
+  "ERCO": {
+   "ours": 2.38,
+   "operator_fair": 2.25
+  },
+  "ISNE": {
+   "ours": 3.56,
+   "operator_fair": 2.35
+  },
+  "MISO": {
+   "ours": 2.13,
+   "operator_fair": 1.62
+  },
+  "NYIS": {
+   "ours": 2.71,
+   "operator_fair": 1.84
+  },
+  "PJM": {
+   "ours": 2.34,
+   "operator_fair": 2.16
+  }
+ },
+ "grids": {
+  "ERCO": {
+   "hours": 8712,
+   "days": 363,
+   "ours": 2.06,
+   "combined": 1.61,
+   "operator_raw": 1.79,
+   "operator": 1.79,
+   "operator_fair": 1.8,
+   "days_won_vs_raw": 126,
+   "days_won_vs_fair": 137,
+   "days_combined_won_vs_fair": 224,
+   "gain_vs_fair_95": [
+    -0.41,
+    -0.11
+   ],
+   "combined_gain_vs_fair_95": [
+    0.11,
+    0.26
+   ],
+   "peak_hour_error_ours": 2.3,
+   "peak_hour_error_operator_fair": 1.89,
+   "inside_range_pct": 86.6
+  },
+  "ISNE": {
+   "hours": 8760,
+   "days": 365,
+   "ours": 3.43,
+   "combined": 2.4,
+   "operator_raw": 3.1,
+   "operator": 3.1,
+   "operator_fair": 2.84,
+   "days_won_vs_raw": 168,
+   "days_won_vs_fair": 154,
+   "days_combined_won_vs_fair": 289,
+   "gain_vs_fair_95": [
+    -0.87,
+    -0.3
+   ],
+   "combined_gain_vs_fair_95": [
+    0.35,
+    0.53
+   ],
+   "peak_hour_error_ours": 2.46,
+   "peak_hour_error_operator_fair": 2.03,
+   "inside_range_pct": 81.4
+  },
+  "MISO": {
+   "hours": 8736,
+   "days": 364,
+   "ours": 2.03,
+   "combined": 1.49,
+   "operator_raw": 2.54,
+   "operator": 2.54,
+   "operator_fair": 1.58,
+   "days_won_vs_raw": 245,
+   "days_won_vs_fair": 133,
+   "days_combined_won_vs_fair": 229,
+   "gain_vs_fair_95": [
+    -0.65,
+    -0.28
+   ],
+   "combined_gain_vs_fair_95": [
+    0.03,
+    0.16
+   ],
+   "peak_hour_error_ours": 2.27,
+   "peak_hour_error_operator_fair": 1.67,
+   "inside_range_pct": 81.9
+  },
+  "NYIS": {
+   "hours": 8684,
+   "days": 364,
+   "ours": 2.77,
+   "combined": 1.91,
+   "operator_raw": 2.71,
+   "operator": 2.71,
+   "operator_fair": 1.97,
+   "days_won_vs_raw": 188,
+   "days_won_vs_fair": 102,
+   "days_combined_won_vs_fair": 216,
+   "gain_vs_fair_95": [
+    -0.98,
+    -0.61
+   ],
+   "combined_gain_vs_fair_95": [
+    0.03,
+    0.1
+   ],
+   "peak_hour_error_ours": 2.5,
+   "peak_hour_error_operator_fair": 1.73,
+   "inside_range_pct": 78.4
+  },
+  "PJM": {
+   "hours": 8710,
+   "days": 363,
+   "ours": 2.25,
+   "combined": 1.89,
+   "operator_raw": 3.5,
+   "operator": 2.59,
+   "operator_fair": 2.32,
+   "days_won_vs_raw": 296,
+   "days_won_vs_fair": 206,
+   "days_combined_won_vs_fair": 269,
+   "gain_vs_fair_95": [
+    -0.2,
+    0.3
+   ],
+   "combined_gain_vs_fair_95": [
+    0.31,
+    0.54
+   ],
+   "peak_hour_error_ours": 2.51,
+   "peak_hour_error_operator_fair": 2.23,
+   "inside_range_pct": 80.2
+  }
+ },
+ "classics": {
+  "ERCO": {
+   "ARIMA": 14.14,
+   "ARMA": 11.14,
+   "Autoregression (AR)": 5.41,
+   "Holt-Winters": 10.23,
+   "Moving average (MA)": 12.55,
+   "SARIMA": 5.67,
+   "SARIMAX (with weather)": 4.78,
+   "Same hour last week": 7.69,
+   "Simple smoothing (SES)": 12.99,
+   "VAR": 5.76,
+   "VARX (with weather)": 4.01
+  },
+  "ISNE": {
+   "ARIMA": 12.14,
+   "ARMA": 14.97,
+   "Autoregression (AR)": 8.94,
+   "Holt-Winters": 15.64,
+   "Moving average (MA)": 14.97,
+   "SARIMA": 8.82,
+   "SARIMAX (with weather)": 7.74,
+   "Same hour last week": 11.11,
+   "Simple smoothing (SES)": 13.08,
+   "VAR": 9.21,
+   "VARX (with weather)": 6.94
+  },
+  "MISO": {
+   "ARIMA": 7.73,
+   "ARMA": 10.59,
+   "Autoregression (AR)": 5.27,
+   "Holt-Winters": 8.56,
+   "Moving average (MA)": 11.12,
+   "SARIMA": 5.48,
+   "SARIMAX (with weather)": 5.17,
+   "Same hour last week": 7.29,
+   "Simple smoothing (SES)": 10.09,
+   "VAR": 5.78,
+   "VARX (with weather)": 3.26
+  },
+  "NYIS": {
+   "ARIMA": 10.64,
+   "ARMA": 13.55,
+   "Autoregression (AR)": 7.53,
+   "Holt-Winters": 11.59,
+   "Moving average (MA)": 13.69,
+   "SARIMA": 7.43,
+   "SARIMAX (with weather)": 6.85,
+   "Same hour last week": 9.36,
+   "Simple smoothing (SES)": 11.36,
+   "VAR": 7.71,
+   "VARX (with weather)": 5.23
+  },
+  "PJM": {
+   "ARIMA": 8.45,
+   "ARMA": 12.01,
+   "Autoregression (AR)": 6.56,
+   "Holt-Winters": 9.51,
+   "Moving average (MA)": 12.57,
+   "SARIMA": 7.05,
+   "SARIMAX (with weather)": 5.85,
+   "Same hour last week": 8.7,
+   "Simple smoothing (SES)": 10.07,
+   "VAR": 6.96,
+   "VARX (with weather)": 3.94
+  }
+ }
+}

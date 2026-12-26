@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridcast: tomorrow's electricity demand, scored in public</title>
+<meta name="description" content="Day-ahead electricity demand forecasts for five US power grids, scored against the grid operators' own.">
+<style>
+:root{color-scheme:light;--page:#f5f6f4;--surface:#fff;--ink:#191919;--soft:#5c5f5c;--line:#dfe2de;--grid:#ebedea;
+--actual:#191919;--ours:#257de0;--op:#f47230;--band:#cce3fd;--muted:#b9beb9}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111211;--surface:#191919;--ink:#efefef;--soft:#a5a8a5;--line:#333533;--grid:#272927;
+--actual:#efefef;--ours:#338ced;--op:#e76624;--band:#16365f;--muted:#5a5f5a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:clamp(28px,4.6vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;max-width:20ch;text-wrap:balance}
+h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:68ch}.soft{color:var(--soft)}
+section{margin-top:44px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
+.tabs button,.toggle{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+button:focus-visible,svg:focus-visible,a:focus-visible{outline:2px solid var(--ours);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin-top:20px}
+.stats b{display:block;font-size:32px;line-height:1.2;letter-spacing:-.02em;font-weight:650}
+.stats span{color:var(--soft);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0;font-size:14px;color:var(--soft)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.legend i.fill{height:12px}
+#chart{position:relative}svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{fill:var(--soft);font-size:12px}
+.tip{position:absolute;top:8px;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:9px 12px;font-size:13px;box-shadow:0 4px 14px #0002;white-space:nowrap}
+.tip[hidden]{display:none}.tip b{font-variant-numeric:tabular-nums}.tip i{display:inline-block;width:12px;height:3px;margin-right:7px;vertical-align:middle}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-weight:500;color:var(--soft);vertical-align:bottom}td.best{font-weight:700}
+#hours{max-height:340px;overflow:auto;margin-top:14px}
+.bars{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:9px 14px;align-items:center;font-size:14.5px;margin-top:16px}
+.bars div{display:flex;align-items:center;gap:9px}.bars i{height:16px;border-radius:0 4px 4px 0;background:var(--muted);min-width:2px}
+.toggle{padding:5px 11px;font-size:14px;margin-top:10px}ul{padding-left:20px;max-width:68ch}li{margin-bottom:8px}a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Tomorrow's electricity demand, scored in public</h1>
+<p>Every day, Gridcast predicts how much electricity five US power grids will need tomorrow, hour by hour. Then it checks itself against what happened, and against the forecast made by the organizations that run those grids.</p>
+<p class="soft" id="updated"></p>
+<div class="tabs" id="tabs" role="group" aria-label="Choose a power grid"></div>
+
+<section>
+<h2 id="liveTitle"></h2><p id="next"></p><p class="soft" id="liveNote"></p>
+<div class="card stats" id="stats"></div>
+</section>
+
+<section>
+<h2 id="chartTitle"></h2><p class="soft" id="chartNote"></p>
+<div class="card">
+<div class="legend"><span><i style="background:var(--actual)"></i>Real demand</span><span><i style="background:var(--ours)"></i>Gridcast</span><span><i style="background:var(--op)"></i>Grid operator, corrected</span><span><i class="fill" style="background:var(--band)"></i>Gridcast's likely range (80%)</span></div>
+<div id="chart"></div>
+<button class="toggle" id="toggle" aria-expanded="false" aria-controls="hours">Show the numbers</button>
+<div id="hours" class="scroll" hidden></div>
+</div>
+</section>
+
+<section>
+<h2>One year of past days, replayed</h2>
+<p class="soft" id="yearNote"></p>
+<div class="card scroll"><table id="year"></table></div>
+<p class="soft" style="margin-top:12px">Average miss as a percentage of real demand, so lower is better. "Corrected" fixes two things that would make the operators look worse than they are: PJM's forecast is stamped an hour early in the public data, and several operators sit steadily high or low because they measure demand differently. It is the fairer comparison and the harder one to beat.</p>
+<p class="soft">"Blended" averages the two forecasts, with Gridcast's share chosen on an earlier year. It shows whether Gridcast knows something the operator doesn't. It is worked out afterwards, because the operators' forecasts for tomorrow reach the public data after Gridcast's is saved.</p>
+</section>
+
+<section id="methods">
+<h2 id="methodsTitle"></h2>
+<p class="soft">The textbook methods got the same data and the same deadline. They use ordinary default settings, not heavy tuning.</p>
+<div class="card"><div class="bars" id="bars"></div></div>
+</section>
+
+<section>
+<h2>How it stays honest</h2>
+<ul>
+<li>Each forecast is made the day before and saved in a file that is never changed. The public history shows when it was added.</li>
+<li>Past days are replayed with the weather forecast that existed that morning, not the weather that later happened.</li>
+<li>Days are scored two days later, using the latest demand figures. Those figures can still be revised, and scores update with them.</li>
+<li>The replay uses today's version of past demand data, which may be cleaner than what was available at the time. The live record has no such advantage.</li>
+</ul>
+<p class="soft">Demand and operator forecasts: US Energy Information Administration, Form 930, with history from Catalyst Cooperative's PUDL. Weather: NOAA GFS and HRRR, processed by dynamical.org (CC BY 4.0).</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), pct=v=>v.toFixed(2)+"%", mw=v=>v==null?"not yet known":Math.round(v).toLocaleString("en-US")+" MW";
+const el=(tag,text,attrs={})=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
+const svgEl=(tag,attrs)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
+const date=(s,o={month:"short",day:"numeric"})=>new Date(s+"T12:00:00Z").toLocaleDateString("en-US",{timeZone:"UTC",...o});
+const clock=h=>(h%12||12)+(h<12?" am":" pm"), mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const SERIES=[["demand","Real demand","--actual"],["ours","Gridcast","--ours"],["operator_fair","Operator, corrected","--op"]];
+let data,current;
+
+function stats(g){
+  const live=g.live, box=$("stats"); box.replaceChildren();
+  $("liveTitle").textContent="Live record: "+g.name;
+  const add=(v,l)=>{const d=el("div");d.append(el("b",v),el("span",l));box.append(d)};
+  const c=g.chart,last=c.day.at(-1);$("next").hidden=!c.is_live;
+  if(c.is_live){let p=-1;c.ours.forEach((v,i)=>{if(c.day[i]==last&&(p<0||v>c.ours[p]))p=i});
+    $("next").textContent=`Latest forecast, for ${date(last,{weekday:"long",month:"long",day:"numeric"})}: demand peaks at ${mw(c.ours[p])} in the hour starting ${clock(c.hour[p])} local time, most likely between ${c.low[p].toLocaleString("en-US")} and ${mw(c.high[p])}.`}
+  if(!live.length){
+    $("liveNote").textContent=g.region+". No live day has been scored yet. Until then, the results below come from replaying past days.";
+    box.hidden=true; return;
+  }
+  box.hidden=false;
+  $("liveNote").textContent=`${g.region}. ${date(live[0].day)} to ${date(live.at(-1).day)}.`;
+  add(live.length,"days scored"); add(pct(mean(live.map(d=>d.ours))),"Gridcast's average miss");
+  add(pct(mean(live.map(d=>d.operator_fair))),"operator's average miss, corrected");
+  add(pct(mean(live.map(d=>d.combined))),"the two blended");
+  add(live.filter(d=>d.ours<d.operator_fair).length+" of "+live.length,"days Gridcast was closer");
+}
+
+function chart(g){
+  const c=g.chart,n=c.ours.length,W=Math.max(300,$("chart").clientWidth),H=W<600?260:340,m={l:52,r:12,t:14,b:30},host=$("chart");
+  $("chartTitle").textContent=c.is_live?"Live forecasts and real demand":"The last two weeks of the replay";
+  $("chartNote").textContent=`${c.day[0]==c.day[n-1]?date(c.day[0]):date(c.day[0])+" to "+date(c.day[n-1])}, in thousands of megawatts, local time.${c.demand.every(v=>v==null)?" Real demand appears here once the day begins.":""}`;
+  const all=["demand","ours","low","high","operator_fair"].flatMap(k=>c[k]).filter(v=>v!=null);
+  const span=Math.max(...all)-Math.min(...all),step=[500,1000,2000,2500,5000,10000,20000,25000,50000].find(s=>span/s<=6)||100000;
+  const lo=Math.floor(Math.min(...all)/step)*step,hi=Math.ceil(Math.max(...all)/step)*step;
+  const x=i=>m.l+i/(n-1)*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+  const s=svgEl("svg",{viewBox:`0 0 ${W} ${H}`,role:"img",tabindex:0,"aria-label":`${g.name} hourly demand and forecasts. Use the arrow keys to read values, or open the table below.`});
+  for(let v=lo;v<=hi;v+=step){s.append(svgEl("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:"var(--grid)"}));
+    const t=svgEl("text",{x:m.l-8,y:y(v)+4,"text-anchor":"end"});t.textContent=(v/1000).toLocaleString("en-US");s.append(t)}
+  const starts=c.day.map((d,i)=>i==0||d!=c.day[i-1]?i:-1).filter(i=>i>=0),skip=Math.ceil(starts.length/(W<600?4:8));
+  starts.forEach((i,k)=>{if(k%skip)return;const t=svgEl("text",{x:x(i),y:H-8});t.textContent=date(c.day[i]);s.append(t)});
+  if(starts.length==1)for(let i=6;i<n;i+=6){const t=svgEl("text",{x:x(i),y:H-8,"text-anchor":"middle"});t.textContent=clock(c.hour[i]);s.append(t)}
+  s.append(svgEl("path",{d:"M"+c.high.map((v,i)=>x(i)+","+y(v)).join("L")+"L"+c.low.map((v,i)=>x(i)+","+y(v)).reverse().join("L")+"Z",fill:"var(--band)"}));
+  for(const [k,,col] of [...SERIES].reverse()){let d="",pen=false;c[k].forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+x(i)+","+y(v);pen=true});
+    s.append(svgEl("path",{d,fill:"none",stroke:`var(${col})`,"stroke-width":2,"stroke-linejoin":"round"}))}
+  const hair=svgEl("line",{y1:m.t,y2:H-m.b,stroke:"var(--soft)",visibility:"hidden"});s.append(hair);
+  const tip=el("div",null,{class:"tip"});tip.hidden=true;let at=n-1;
+  const show=i=>{at=Math.max(0,Math.min(n-1,i));hair.setAttribute("x1",x(at));hair.setAttribute("x2",x(at));hair.setAttribute("visibility","visible");
+    tip.replaceChildren(el("div",`${date(c.day[at],{weekday:"short",month:"short",day:"numeric"})}, ${clock(c.hour[at])}`));
+    for(const [k,l,col] of SERIES){const r=el("div"),key=el("i");key.style.background=`var(${col})`;r.append(key,el("b",mw(c[k][at]))," "+l);tip.append(r)}
+    tip.hidden=false;const px=x(at)/W*host.clientWidth;tip.style.left=Math.max(0,Math.min(host.clientWidth-tip.offsetWidth,px>host.clientWidth/2?px-tip.offsetWidth-14:px+14))+"px"};
+  const hide=()=>{tip.hidden=true;hair.setAttribute("visibility","hidden")};
+  s.addEventListener("pointermove",e=>{const b=s.getBoundingClientRect();show(Math.round(((e.clientX-b.left)/b.width*W-m.l)/(W-m.l-m.r)*(n-1)))});
+  s.addEventListener("pointerleave",hide);s.addEventListener("focus",()=>show(at));s.addEventListener("blur",hide);
+  s.addEventListener("keydown",e=>{const j={ArrowLeft:-1,ArrowRight:1}[e.key];if(j){e.preventDefault();show(at+j)}});
+  host.replaceChildren(s,tip);
+  table($("hours"),["Hour","Real demand","Gridcast","Operator, corrected","Likely range"],c.ours.map((_,i)=>[`${date(c.day[i])}, ${clock(c.hour[i])}`,mw(c.demand[i]),mw(c.ours[i]),mw(c.operator_fair[i]),`${c.low[i].toLocaleString("en-US")} to ${c.high[i].toLocaleString("en-US")}`]));
+}
+
+function table(host,head,rows){
+  const t=host.tagName=="TABLE"?host:el("table");t.replaceChildren();
+  const h=el("tr");head.forEach(x=>h.append(el("th",x,{scope:"col"})));const th=el("thead");th.append(h);const b=el("tbody");
+  rows.forEach(r=>{const tr=el("tr");r.forEach(v=>tr.append(v instanceof Node?v:el("td",v)));b.append(tr)});t.append(th,b);
+  if(t!==host)host.replaceChildren(t);
+}
+
+function year(){
+  const cell=(v,best)=>el("td",pct(v),best?{class:"best"}:{});
+  table($("year"),["Grid","Gridcast alone","Operator, as published","Operator, corrected","Operator and Gridcast blended","Days the blend beat the operator (corrected)"],Object.values(data.grids).map(g=>{const b=g.backtest,m=Math.min(b.ours,b.operator_fair,b.combined);
+    return [g.name,cell(b.ours,b.ours==m),cell(b.operator_raw),cell(b.operator_fair,b.operator_fair==m),cell(b.combined,b.combined==m),`${b.days_combined_won_vs_fair} of ${b.days}`]}));
+  const o={month:"long",year:"numeric"};
+  $("yearNote").textContent=`${date(data.test_year[0],o)} to ${date(data.test_year[1],o)}. This is a test on history, not a live record.`;
+}
+
+function methods(g,code){
+  const c=data.classics[code];$("methods").hidden=!c;if(!c)return;
+  $("methodsTitle").textContent="Against the textbook methods: "+g.name;
+  const rows=[["Gridcast",g.backtest.ours,"--ours"],["Operator, corrected",g.backtest.operator_fair,"--op"],...Object.entries(c)].sort((a,b)=>a[1]-b[1]),max=rows.at(-1)[1];
+  $("bars").replaceChildren(...rows.flatMap(([l,v,col])=>{const d=el("div"),i=el("i");i.style.width=v/max*82+"%";if(col)i.style.background=`var(${col})`;d.append(i,el("span",pct(v)));return [el("span",l),d]}));
+}
+
+function pick(code){
+  current=code;
+  const g=data.grids[code];for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.code==code);
+  stats(g);chart(g);methods(g,code);
+}
+$("toggle").onclick=()=>{const h=$("hours");h.hidden=!h.hidden;$("toggle").setAttribute("aria-expanded",!h.hidden);$("toggle").textContent=h.hidden?"Show the numbers":"Hide the numbers"};
+let width=innerWidth;addEventListener("resize",()=>{if(current&&innerWidth!=width){width=innerWidth;chart(data.grids[current])}});
+fetch("data.json").then(r=>r.json()).then(d=>{data=d;
+  $("updated").textContent="Updated "+new Date(d.updated_at).toLocaleString("en-US",{dateStyle:"long",timeStyle:"short"})+".";
+  for(const [code,g] of Object.entries(d.grids)){const b=el("button",g.name,{type:"button"});b.dataset.code=code;b.onclick=()=>pick(code);$("tabs").append(b)}
+  year();pick(Object.keys(d.grids)[0]);
+}).catch(()=>{$("updated").textContent="The results could not be loaded. If you opened this file directly, start a local server first (see the README)."});
+</script>
+</body>
+</html>
