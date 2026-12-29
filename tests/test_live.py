@@ -21,9 +21,15 @@ def test_forecasts_cannot_be_replaced(tmp_path, monkeypatch):
 def test_refuses_to_forecast_a_day_that_started():
     with pytest.raises(daily.TooLate):
         daily.issue(pd.Timestamp("2027-01-01"), pd.Timestamp("2027-01-01T04:00"), None, None)
-    with pytest.raises(daily.TooLate):
-        daily.target_day(pd.Timestamp("2027-01-01T13:59"))
-    assert daily.target_day(pd.Timestamp("2027-01-01T14:00")) == pd.Timestamp("2027-01-02")
+
+
+def test_a_late_start_still_forecasts_the_next_us_day():
+    tomorrow = pd.Timestamp("2027-01-02")
+    for now in ("2027-01-01T14:00", "2027-01-01T23:59", "2027-01-02T00:14", "2027-01-02T03:59"):
+        assert daily.target_day(pd.Timestamp(now)) == tomorrow
+    for now in ("2027-01-02T04:00", "2027-01-02T13:59"):
+        with pytest.raises(daily.TooEarly):
+            daily.target_day(pd.Timestamp(now))
 
 
 def _two_sources(shift):

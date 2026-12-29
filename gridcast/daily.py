@@ -2,7 +2,7 @@
 
     python -m gridcast.daily
 
-Needs EIA_API_KEY. Run it any time after 14:00 UTC (scheduled in .github/workflows).
+Needs EIA_API_KEY. Run it between 14:00 and 04:00 UTC (scheduled in .github/workflows).
 Forecast files are written once and never changed, and git records when each was
 added, so anyone can check that a forecast came before the day it describes.
 """
@@ -21,6 +21,7 @@ from .grids import GRIDS
 from .model import Forecaster
 
 FORECASTS, SITE = ROOT / "forecasts", ROOT / "docs"
+DAY_STARTS_UTC = 4  # midnight in New York, in summer: the earliest any grid's day begins
 SETTLE_DAYS = 2  # operators revise their numbers, so wait before scoring
 
 
@@ -28,10 +29,20 @@ class TooLate(Exception):
     """The day has already begun somewhere, so this would not be a forecast."""
 
 
+class TooEarly(Exception):
+    """The inputs for the next forecast are not complete yet."""
+
+
 def target_day(now: pd.Timestamp) -> pd.Timestamp:
-    """Tomorrow in UTC terms. Refuses to run before the inputs exist."""
+    """The next day to begin in New York. Refuses to run before the inputs exist.
+
+    GitHub can start a scheduled run many hours late. Just after midnight UTC it is still the
+    evening before in the US, so the forecast is still made in advance, from the same inputs.
+    """
+    if now.hour < DAY_STARTS_UTC:
+        return now.normalize()
     if now.hour < 14:
-        raise TooLate(f"Run after 14:00 UTC, when the inputs are complete (now {now:%H:%M}).")
+        raise TooEarly(f"Run after 14:00 UTC, when the inputs are complete (now {now:%H:%M}).")
     return now.normalize() + pd.Timedelta(days=1)
 
 
@@ -58,7 +69,7 @@ def check_overlap(old: pd.DataFrame, new: pd.DataFrame):
 
 def issue(day, now, history, wx) -> dict:
     """Train on everything known and forecast `day` for every grid."""
-    first_hour = day + pd.Timedelta(hours=4)  # midnight in New York, in summer
+    first_hour = day + pd.Timedelta(hours=DAY_STARTS_UTC)
     if now >= first_hour:
         raise TooLate(f"{day:%Y-%m-%d} has already started.")
     ranges = pd.read_csv(RESULTS / "ranges.csv")
@@ -161,7 +172,11 @@ def main():
     if a.site_only:
         publish(demand.load(DATA / "demand.parquet"), now)
         return
-    day = target_day(now)
+    try:
+        day = target_day(now)
+    except TooEarly as wait:  # a run that GitHub started on time; a later one does the work
+        print(wait)
+        return
     merged = recent_demand(now)
     cache = ROOT / ".cache"
     cache.mkdir(exist_ok=True)
@@ -173,7 +188,7 @@ def main():
         for name, source in (("gfs", weather.GFS), ("hrrr", weather.HRRR)):
             base = pd.read_parquet(DATA / f"{name}.parquet")
             base.to_parquet(cache / f"{name}.parquet")
-            weather.update(cache / f"{name}.parquet", base.issue_date.max(), now.normalize(), source)
+            weather.update(cache / f"{name}.parquet", base.issue_date.max(), day - pd.Timedelta(days=1), source)
         wx = weather.load(cache / "gfs.parquet", cache / "hrrr.parquet")
         # The clock is read again here: training and downloads take a few minutes.
         started = pd.Timestamp.now(tz="UTC").tz_localize(None)
