@@ -70,6 +70,29 @@ def test_errors_never_show_the_key():
     assert "SECRET" not in str(e.value)
 
 
+def test_a_slow_eia_is_asked_again():
+    import requests
+
+    class Good:
+        status_code = 200
+        def json(self): return {"response": {"data": [
+            {"period": "2027-01-01T05", "respondent": "PJM", "type": "D", "value": "91000"}]}}
+    class Busy: status_code = 503
+
+    replies, waits = [requests.ReadTimeout("SECRET"), Busy(), Good()], []
+    def get(*a, **k):
+        r = replies.pop(0)
+        if isinstance(r, Exception): raise r
+        return r
+    assert len(demand.from_eia("2027-01-01", "2027-01-02", key="SECRET", get=get, wait=waits.append)) == 1
+    assert waits == [30, 60]
+
+    def down(*a, **k): raise requests.ConnectionError("url with SECRET")
+    with pytest.raises(RuntimeError) as e:
+        demand.from_eia("2027-01-01", "2027-01-02", key="SECRET", get=down, wait=waits.append)
+    assert "SECRET" not in str(e.value)
+
+
 def test_merge_keeps_numbers_over_blanks():
     t = pd.Timestamp("2027-01-01")
     old = pd.DataFrame([["PJM", t, 5.0, 6.0]], columns=demand.COLUMNS)
