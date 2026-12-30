@@ -1,9 +1,13 @@
 name: Daily forecast
 
 on:
+  # GitHub often starts these 3 to 9 hours late, so there are several tries. Runs before
+  # 14:00 UTC do nothing, and once a day is forecast, later runs only update the scores.
   schedule:
-    - cron: "17 15 * * *"   # 15:17 UTC: 10:17 am in New York in winter, 11:17 am in summer
-    - cron: "17 19 * * *"   # a second try, which only updates scores if the first one worked
+    - cron: "17 11 * * *"
+    - cron: "17 14 * * *"
+    - cron: "17 17 * * *"
+    - cron: "17 20 * * *"
   workflow_dispatch:
 
 permissions:

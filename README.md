@@ -46,7 +46,7 @@ These use ordinary default settings, the same data and the same deadline. They a
 1. **Demand:** hourly figures from the US Energy Information Administration (EIA).
 2. **Weather:** two NOAA forecasts, GFS and HRRR, exactly as issued that morning. Using the weather that later happened would be cheating.
 3. **Model:** a regression for each hour of the day, plus gradient-boosted trees (LightGBM), averaged. The regression handles record heat; the trees find subtler patterns.
-4. **Forecast:** made after 14:00 UTC for the next day, saved to `forecasts/`, and never changed. The code refuses to overwrite a forecast or to issue one after the day has begun.
+4. **Forecast:** made after 14:00 UTC for the next day in the US, saved to `forecasts/`, and never changed. The code refuses to overwrite a forecast or to issue one after the day has begun.
 5. **Score:** two days later, against real demand and the operator.
 
 `tests/test_no_peeking.py` scrambles all data after the deadline and checks that the model's inputs do not move.
@@ -64,7 +64,7 @@ python -m pytest                 # run the tests
 python -m http.server -d docs    # then open http://localhost:8000
 
 export EIA_API_KEY=your_key      # Windows PowerShell: $env:EIA_API_KEY="your_key"
-python -m gridcast.daily         # after 14:00 UTC: forecast tomorrow, score past days
+python -m gridcast.daily         # 14:00 to 04:00 UTC: forecast tomorrow, score past days
 ```
 
 To repeat the year-long test, run `python -m gridcast.backtest`, then add `--classics` for the textbook methods. Each takes roughly 15 to 30 minutes on four cores.
