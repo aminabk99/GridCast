@@ -7,6 +7,7 @@ weeks behind, so live runs add recent hours from EIA's own API (free key).
 """
 
 import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -53,7 +54,27 @@ def parse_eia(rows: list[dict]) -> pd.DataFrame:
     return w
 
 
-def from_eia(start, end, key=None, get=None) -> pd.DataFrame:
+def _ask(get, params, wait, tries=5):
+    """One EIA request. Slow or broken replies are retried; a refusal is not."""
+    import requests
+
+    for n in range(1, tries + 1):
+        try:
+            reply = get(EIA_URL, params=params, timeout=60)
+            if reply.status_code == 200:
+                return reply
+            problem = f"EIA answered with status {reply.status_code}"
+            if reply.status_code != 429 and reply.status_code < 500:
+                break
+        except requests.RequestException as err:  # never show its text: it can contain the key
+            problem = f"EIA could not be reached ({type(err).__name__})"
+        if n < tries:
+            print(f"{problem}, trying again")
+            wait(30 * n)
+    raise RuntimeError(problem)
+
+
+def from_eia(start, end, key=None, get=None, wait=time.sleep) -> pd.DataFrame:
     """Recent hours straight from EIA. `start` and `end` are UTC."""
     import requests
 
@@ -76,10 +97,7 @@ def from_eia(start, end, key=None, get=None) -> pd.DataFrame:
             ("sort[2][column]", "type"), ("sort[2][direction]", "asc"),
             ("offset", offset), ("length", 5000),
         ]
-        reply = get(EIA_URL, params=params, timeout=60)
-        if reply.status_code != 200:  # never echo the URL: it contains the key
-            raise RuntimeError(f"EIA answered with status {reply.status_code}")
-        page = reply.json()["response"]["data"]
+        page = _ask(get, params, wait).json()["response"]["data"]
         rows += page
         if len(page) < 5000:
             return parse_eia(rows)
