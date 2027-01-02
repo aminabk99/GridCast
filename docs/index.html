@@ -7,9 +7,9 @@
 <meta name="description" content="Day-ahead electricity demand forecasts for five US power grids, scored against the grid operators' own.">
 <style>
 :root{color-scheme:light;--page:#f5f6f4;--surface:#fff;--ink:#191919;--soft:#5c5f5c;--line:#dfe2de;--grid:#ebedea;
---actual:#191919;--ours:#257de0;--op:#f47230;--band:#cce3fd;--muted:#b9beb9}
+--actual:#191919;--ours:#257de0;--op:#f47230;--band:#cce3fd;--muted:#b9beb9;--good:#2c7a4b;--warn:#b3261e}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111211;--surface:#191919;--ink:#efefef;--soft:#a5a8a5;--line:#333533;--grid:#272927;
---actual:#efefef;--ours:#338ced;--op:#e76624;--band:#16365f;--muted:#5a5f5a}}
+--actual:#efefef;--ours:#338ced;--op:#e76624;--band:#16365f;--muted:#5a5f5a;--good:#6cc08b;--warn:#ff8f85}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1040px;margin:0 auto;padding:48px 24px 80px}
@@ -38,6 +38,8 @@ th{font-weight:500;color:var(--soft);vertical-align:bottom}td.best{font-weight:7
 #hours{max-height:340px;overflow:auto;margin-top:14px}
 .bars{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:9px 14px;align-items:center;font-size:14.5px;margin-top:16px}
 .bars div{display:flex;align-items:center;gap:9px}.bars i{height:16px;border-radius:0 4px 4px 0;background:var(--muted);min-width:2px}
+td.ok{color:var(--good)}td.high{color:var(--warn);font-weight:700}
+.left td,.left th{text-align:left}.left td{vertical-align:top}.card+.card,.card+p,.card+h3{margin-top:16px}h3{font-size:16px;margin:0 0 4px}
 .toggle{padding:5px 11px;font-size:14px;margin-top:10px}ul{padding-left:20px;max-width:68ch}li{margin-bottom:8px}a{color:inherit}
 </style>
 </head>
@@ -61,6 +63,23 @@ th{font-weight:500;color:var(--soft);vertical-align:bottom}td.best{font-weight:7
 <button class="toggle" id="toggle" aria-expanded="false" aria-controls="hours">Show the numbers</button>
 <div id="hours" class="scroll" hidden></div>
 </div>
+</section>
+
+<section id="health">
+<h2 id="healthTitle"></h2>
+<p class="soft">After each scored day, Gridcast compares its recent misses with what was normal for the same model on an earlier year. Crossing a limit opens a public issue on GitHub.</p>
+<p id="alerts"></p>
+<div class="card scroll left"><table id="checks"></table></div>
+<p class="soft" id="inputs" style="margin-top:12px"></p>
+</section>
+
+<section id="models">
+<h2>Model versions</h2>
+<p class="soft">A new version has to earn its place. It forecasts the same days beside the live one, in public, and is compared at 28, 56 and 84 scored days. It can only take over if it is clearly better, with 98% confidence at that check, and no grid gets more than 10% worse.</p>
+<div class="card"><h3 id="trialTitle"></h3><p id="trialText" style="margin:0"></p></div>
+<div class="card scroll left"><table id="versions"></table></div>
+<p class="soft" style="margin-top:12px">"On past days" is the average miss over the five grids from December 2024 to November 2025, the year used to design the models. It picks what is worth trying. The live trial decides.</p>
+<div class="card scroll left"><table id="history"></table></div>
 </section>
 
 <section>
@@ -169,17 +188,47 @@ function methods(g,code){
   $("bars").replaceChildren(...rows.flatMap(([l,v,col])=>{const d=el("div"),i=el("i");i.style.width=v/max*82+"%";if(col)i.style.background=`var(${col})`;d.append(i,el("span",pct(v)));return [el("span",l),d]}));
 }
 
+const CHECKS=[["error","Average miss, last 7 scored days",v=>pct(v),"at most "],["behind","Our miss minus the operator's, last 7",v=>v.toFixed(2)+" points","at most "],["lean","Steadily too high or too low, last 7",v=>pct(v),"at most "],["timing","On the right hour, last 7",v=>v>1.1?"An hour off fits better":"Yes",""],["range","Real demand inside the likely range, last 14",v=>v.toFixed(0)+"%","at least "]];
+const NEEDS={error:7,behind:7,lean:7,timing:7,range:14},INPUT={temp:"temperature",dew_point:"humidity",solar:"sunlight",demand_2d:"daily shape of demand"};
+
+function health(g,code){
+  const h=data.health;$("health").hidden=!h;if(!h)return;
+  const own=h.grids[code];$("healthTitle").textContent="Health checks: "+g.name;
+  $("alerts").textContent=h.alerts.length?"Open alerts, all grids: "+h.alerts.map(a=>a.title).join("; ")+".":"No open alerts on any grid.";
+  const cell=(c,k)=>c.state=="collecting"?el("td",`Needs ${NEEDS[k]} scored days, has ${own.scored_days}`):el("td",c.state=="high"?"Alert":c.state=="near"?"Close to the limit":"Normal",{class:c.state});
+  table($("checks"),["Check","Now","Limit","Result"],CHECKS.map(([k,label,f,word])=>{const c=own.checks[k];return [label,c.value==null?"not yet known":f(c.value),k=="timing"?"Yes":word+f(c.limit),cell(c,k)]}));
+  const odd=own.inputs&&Object.entries(own.inputs).filter(([,v])=>v.state=="unusual").map(([k])=>INPUT[k]);
+  $("inputs").textContent=!own.inputs?"The inputs are checked each time a forecast is made. The first check is not in yet.":odd.length?`Unusual for the time of year over the last two weeks: ${odd.join(", ")}. That is a warning, not a fault.`:"Recent weather and demand look normal for the time of year.";
+}
+
+function models(){
+  const m=data.models;$("models").hidden=!m;if(!m)return;
+  const t=m.trial,name=v=>v.replace("v","Version "),days=n=>n==1?"1 day":n+" days";
+  if(!t){$("trialTitle").textContent=name(m.live)+" is live";$("trialText").textContent="No other version is on trial."}
+  else{
+    const [a,b]=[name(t.version),name(t.against)],score=t.days?` Average miss so far: ${pct(t.new)} for ${a.toLowerCase()}, ${pct(t.old)} for ${b.toLowerCase()}.`:"";
+    $("trialTitle").textContent=t.role=="trial"?`${a} is on trial against ${b.toLowerCase()}`:`${a} is live, with ${b.toLowerCase()} still running beside it`;
+    $("trialText").textContent=t.verdict=="passed"?`It won, after ${t.looked_at} scored days, with an average miss ${t.gain.toFixed(2)} points lower. It is waiting for a person to switch it on.`
+      :t.verdict=="failed"?`After ${t.looked_at} scored days it had not shown it is better.`
+      :t.role=="trial"?`${days(t.days)} scored on both. The ${t.looked_at?"next":"first"} comparison that counts is at ${t.next_look}.${score}`
+      :`${days(t.days)} scored on both since the switch.${score}${t.verdict=="roll back"?" The older version is doing better, so going back is advised.":""}`}
+  const avg=v=>mean(Object.values(v.scores).map(s=>s.ours)),role=n=>n==m.live?"Live":n==m.beside?(t&&t.role=="watch"?"Running beside":"On trial"):"Not running";
+  table($("versions"),["Version","What it is","On past days","Now"],Object.entries(m.versions).map(([n,v])=>[name(n),v.summary,pct(avg(v)),role(n)]));
+  const what={live:"went live",trial:"began its trial",promote:"took over",rollback:"was brought back"};
+  table($("history"),["Date","Change","Details"],[...m.history].reverse().map(h=>[date(h.day,{year:"numeric",month:"short",day:"numeric"}),`${name(h.version)} ${what[h.event]||h.event}`,h.note]));
+}
+
 function pick(code){
   current=code;
   const g=data.grids[code];for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.code==code);
-  stats(g);chart(g);methods(g,code);
+  stats(g);chart(g);health(g,code);methods(g,code);
 }
 $("toggle").onclick=()=>{const h=$("hours");h.hidden=!h.hidden;$("toggle").setAttribute("aria-expanded",!h.hidden);$("toggle").textContent=h.hidden?"Show the numbers":"Hide the numbers"};
 let width=innerWidth;addEventListener("resize",()=>{if(current&&innerWidth!=width){width=innerWidth;chart(data.grids[current])}});
 fetch("data.json").then(r=>r.json()).then(d=>{data=d;
   $("updated").textContent="Updated "+new Date(d.updated_at).toLocaleString("en-US",{dateStyle:"long",timeStyle:"short"})+".";
   for(const [code,g] of Object.entries(d.grids)){const b=el("button",g.name,{type:"button"});b.dataset.code=code;b.onclick=()=>pick(code);$("tabs").append(b)}
-  year();pick(Object.keys(d.grids)[0]);
+  year();models();pick(Object.keys(d.grids)[0]);
 }).catch(()=>{$("updated").textContent="The results could not be loaded. If you opened this file directly, start a local server first (see the README)."});
 </script>
 </body>

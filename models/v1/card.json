@@ -1,0 +1,86 @@
+{
+ "version": "v1",
+ "recipe": {
+  "seeds": [
+   1,
+   2
+  ],
+  "recent_misses": false,
+  "share_with_regression": 0.5
+ },
+ "check_year": [
+  "2024-12-01",
+  "2025-11-30"
+ ],
+ "scores": {
+  "ERCO": {
+   "ours": 2.38,
+   "combined": 1.95,
+   "operator_fair": 2.25
+  },
+  "ISNE": {
+   "ours": 3.56,
+   "combined": 2.04,
+   "operator_fair": 2.35
+  },
+  "MISO": {
+   "ours": 2.13,
+   "combined": 1.47,
+   "operator_fair": 1.62
+  },
+  "NYIS": {
+   "ours": 2.71,
+   "combined": 1.81,
+   "operator_fair": 1.84
+  },
+  "PJM": {
+   "ours": 2.34,
+   "combined": 1.86,
+   "operator_fair": 2.16
+  }
+ },
+ "share_of_blend": {
+  "ERCO": 0.45,
+  "ISNE": 0.3,
+  "MISO": 0.3,
+  "NYIS": 0.15,
+  "PJM": 0.45
+ },
+ "limits": {
+  "ERCO": {
+   "error": 4.57,
+   "behind": 1.6,
+   "lean": 3.39,
+   "timing": 1.1,
+   "range": 48.5
+  },
+  "ISNE": {
+   "error": 7.28,
+   "behind": 5.32,
+   "lean": 5.39,
+   "timing": 1.1,
+   "range": 54.2
+  },
+  "MISO": {
+   "error": 4.24,
+   "behind": 2.18,
+   "lean": 4.03,
+   "timing": 1.1,
+   "range": 52.8
+  },
+  "NYIS": {
+   "error": 7.39,
+   "behind": 3.62,
+   "lean": 4.37,
+   "timing": 1.1,
+   "range": 32.8
+  },
+  "PJM": {
+   "error": 5.39,
+   "behind": 2.36,
+   "lean": 5.34,
+   "timing": 1.1,
+   "range": 44.5
+  }
+ }
+}

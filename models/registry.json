@@ -1,0 +1,23 @@
+{
+ "live": "v1",
+ "beside": "v2",
+ "beside_role": "trial",
+ "beside_since": "2027-01-03",
+ "checked_since": "2027-01-03",
+ "versions": {
+  "v1": {
+   "made": "2026-12-24",
+   "summary": "A regression for each hour of the day, averaged with gradient-boosted trees.",
+   "recipe": {"seeds": [1, 2], "recent_misses": false, "share_with_regression": 0.5}
+  },
+  "v2": {
+   "made": "2027-01-02",
+   "summary": "Version 1, plus inputs that say how wrong the regression has been over the last week, and more weight on the trees that see it.",
+   "recipe": {"seeds": [1, 2], "recent_misses": true, "share_with_regression": 0.7}
+  }
+ },
+ "history": [
+  {"day": "2026-12-26", "version": "v1", "event": "live", "note": "First live forecast, for December 27."},
+  {"day": "2027-01-02", "version": "v2", "event": "trial", "note": "Began forecasting beside version 1."}
+ ]
+}

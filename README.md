@@ -48,8 +48,52 @@ These use ordinary default settings, the same data and the same deadline. They a
 3. **Model:** a regression for each hour of the day, plus gradient-boosted trees (LightGBM), averaged. The regression handles record heat; the trees find subtler patterns.
 4. **Forecast:** made after 14:00 UTC for the next day in the US, saved to `forecasts/`, and never changed. The code refuses to overwrite a forecast or to issue one after the day has begun.
 5. **Score:** two days later, against real demand and the operator.
+6. **Check:** look for rising errors, and compare the version on trial with the live one.
 
 `tests/test_no_peeking.py` scrambles all data after the deadline and checks that the model's inputs do not move.
+
+## How it is looked after
+
+**Every model has a version.** `models/registry.json` lists each one with its settings and a dated history of changes. Each forecast file records the version that made it, the code commit, the package versions and a fingerprint of the data. A test retrains every version on a fixed slice of real data and fails if its forecast has changed.
+
+**A new version has to earn its place.** It forecasts the same days beside the live one, in `trials/`. The two are compared only after 28, 56 and 84 scored days. To pass, the new one must be better with 98% confidence and no more than 10% worse on any grid. Then a person switches it on, under Actions, **Change the live model**. The old version keeps running beside it, and the page says so if going back looks wise.
+
+**Alerts open by themselves.** After each run, Gridcast checks for:
+
+- misses that are higher than normal over the last 7 scored days
+- misses that are growing compared with the grid operator's
+- forecasts that lean steadily high or low over the last 7
+- forecasts that would fit better one hour earlier or later
+- real demand that keeps leaving the likely range over the last 14
+- a day that has no forecast
+
+Each problem opens one GitHub issue, which closes when it ends. The inputs are checked too: weather or demand that is unusual for the season shows as a warning on the page.
+
+The live forecast is always made and saved first. If the trial or a check breaks, the real forecast still goes out.
+
+**The alarms and the trial rules were tested too.** The limits come from December 2024 to November 2025, and the alarms were then run on the following year, across all five grids:
+
+- With nothing broken, they rang 14 times in the year.
+- Forecasts made 5% too low were noticed within 14 scored days in 99 of 116 tries, and forecasts one hour late in 114 of 116.
+- **Small faults are often missed.** Forecasts 3% too low were noticed within 14 days in only 48 of 116 tries.
+- The margin on the one-hour check was widened after seeing false alarms on that same test year, so its count is a little flattering.
+
+For the trial rules, a made-up model that was no better got through about 5% of the time. Version 2 would have passed from 242 of 282 start days in the year it was designed on, which also flatters it. Repeat these with `python -m gridcast.calibrate alarms` and `trial`.
+
+### Version 2, now on trial
+
+Average miss of each version alone, December 2024 to November 2025. Version 2 was designed on this year, so the live trial is the real test.
+
+| Version | PJM | MISO | ERCOT | NYISO | ISO New England |
+|---|---|---|---|---|---|
+| v1 | 2.34% | 2.13% | 2.38% | 2.71% | 3.56% |
+| v2 | 2.07% | 1.92% | 2.25% | 2.49% | 3.37% |
+
+### Try a new idea
+
+1. Add the setting to `RECIPE` in `gridcast/model.py`, switched off, so old versions stay the same.
+2. Add the version to `models/registry.json` and run `python -m gridcast.calibrate score v3`.
+3. If it beats the live version on the check year, set it as `beside`, with `beside_role` as `trial` and `beside_since` as today. Add a line to `history`, run the tests and push.
 
 ## Run it
 
@@ -83,6 +127,7 @@ The assistant part is an MCP server: a set of functions Claude can call. Every n
 - "When will demand peak in PJM tomorrow, and how sure are you?"
 - "Which grid is hardest to forecast?"
 - "What happened in New England on 24 June 2026?"
+- "Is the new model winning its trial?"
 
 ## Known limits
 

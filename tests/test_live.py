@@ -20,7 +20,7 @@ def test_forecasts_cannot_be_replaced(tmp_path, monkeypatch):
 
 def test_refuses_to_forecast_a_day_that_started():
     with pytest.raises(daily.TooLate):
-        daily.issue(pd.Timestamp("2027-01-01"), pd.Timestamp("2027-01-01T04:00"), None, None)
+        daily.issue(pd.Timestamp("2027-01-01"), pd.Timestamp("2027-01-01T04:00"), {}, "v1")
 
 
 def test_a_late_start_still_forecasts_the_next_us_day():

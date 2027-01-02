@@ -1,0 +1,99 @@
+{
+ "limits_from": [
+  "2024-12-01",
+  "2025-11-30"
+ ],
+ "tested_on": [
+  "2025-12-01",
+  "2026-11-30"
+ ],
+ "false_alarms": {
+  "ERCO": {
+   "error": 0,
+   "behind": 1,
+   "lean": 0,
+   "timing": 0,
+   "range": 0
+  },
+  "ISNE": {
+   "error": 0,
+   "behind": 0,
+   "lean": 2,
+   "timing": 1,
+   "range": 1
+  },
+  "MISO": {
+   "error": 2,
+   "behind": 2,
+   "lean": 0,
+   "timing": 0,
+   "range": 1
+  },
+  "NYIS": {
+   "error": 0,
+   "behind": 0,
+   "lean": 2,
+   "timing": 0,
+   "range": 0
+  },
+  "PJM": {
+   "error": 1,
+   "behind": 1,
+   "lean": 0,
+   "timing": 0,
+   "range": 0
+  }
+ },
+ "faults": {
+  "forecasts 3% too low": {
+   "tries": 116,
+   "noticed_within_14_days": 48,
+   "noticed_within_28_days": 72,
+   "median_scored_days": 11.0
+  },
+  "forecasts 5% too low": {
+   "tries": 116,
+   "noticed_within_14_days": 99,
+   "noticed_within_28_days": 111,
+   "median_scored_days": 6.0
+  },
+  "forecasts one hour late": {
+   "tries": 116,
+   "noticed_within_14_days": 114,
+   "noticed_within_28_days": 116,
+   "median_scored_days": 5.0
+  }
+ },
+ "unusual_input_days_pct": {
+  "PJM": {
+   "temp": 6.3,
+   "dew_point": 1.9,
+   "solar": 0.0,
+   "demand_2d": 6.0
+  },
+  "MISO": {
+   "temp": 4.1,
+   "dew_point": 0.8,
+   "solar": 0.8,
+   "demand_2d": 3.6
+  },
+  "ERCO": {
+   "temp": 7.4,
+   "dew_point": 12.3,
+   "solar": 1.1,
+   "demand_2d": 0.0
+  },
+  "NYIS": {
+   "temp": 5.8,
+   "dew_point": 4.1,
+   "solar": 0.3,
+   "demand_2d": 2.7
+  },
+  "ISNE": {
+   "temp": 4.4,
+   "dew_point": 5.5,
+   "solar": 0.0,
+   "demand_2d": 6.6
+  }
+ }
+}

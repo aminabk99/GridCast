@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import classics, demand, features, score, weather
+from . import classics, demand, features, score, versions, weather
 from .grids import GRIDS
-from .model import Forecaster, add_regression
+from .model import Forecaster, add_regression, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA, RESULTS = ROOT / "data", ROOT / "results"
@@ -53,16 +53,17 @@ def best_weight(rows: pd.DataFrame) -> float:
 OPERATOR = ["operator_raw", "operator", "operator_fair"]
 
 
-def walk_forward(code: str) -> pd.DataFrame:
+def walk_forward(code: str, recipe=None, last_day=TEST_YEAR[1]) -> pd.DataFrame:
     """Refit at the start of each month on earlier days only, then forecast the month."""
-    table = make_table(code, TEST_YEAR[1])
+    recipe = recipe or {}
+    table = prepare(make_table(code, last_day), recipe)
     inputs, out = table.drop(columns=OPERATOR), []
-    for month in pd.date_range(CHECK_YEAR[0], TEST_YEAR[1], freq="MS"):
+    for month in pd.date_range(CHECK_YEAR[0], last_day, freq="MS"):
         # The first forecast of the month is issued the day before, when that day is unfinished.
         train = inputs[inputs.day < month - pd.Timedelta(days=1)]
         test = inputs[(inputs.day >= month) & (inputs.day < month + pd.offsets.MonthBegin(1))]
         rows = table.loc[test.index, ["hour_utc", "day", "hour", "demand", *OPERATOR]].copy()
-        rows["ours"] = Forecaster(threads=1).fit(train).predict(test)
+        rows["ours"] = Forecaster(recipe, threads=1).fit(train).predict(test)
         out.append(rows)
     return pd.concat(out).assign(grid=code)
 
@@ -151,7 +152,7 @@ def main():
     numbers = test.select_dtypes("number").columns
     test[numbers] = test[numbers].round(1)
     test.to_parquet(RESULTS / "backtest_hourly.parquet")
-    bands.round(4).to_csv(RESULTS / "ranges.csv", index=False)
+    bands.round(4).to_csv(versions.MODELS / "v1" / "ranges.csv", index=False)
     summary |= {"test_year": TEST_YEAR, "our_share_of_combined": weights,
                 "check_year": {g: {k: round(score.mape(r[k], r.demand), 2) for k in ("ours", "operator_fair")}
                                for g, r in check.dropna().groupby("grid")},

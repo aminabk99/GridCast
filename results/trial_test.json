@@ -1,0 +1,12 @@
+{
+ "new": "v2",
+ "old": "v1",
+ "starts": 282,
+ "passed": 242,
+ "passed_at": {
+  "28": 78,
+  "56": 87,
+  "84": 77
+ },
+ "equal_model_passed_pct": 4.8
+}

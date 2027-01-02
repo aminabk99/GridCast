@@ -117,4 +117,25 @@ def get_past_day(grid: str, day: str) -> dict:
     }
 
 
-TOOLS = [list_grids, get_forecast, get_live_record, get_backtest, get_past_day]
+def _site(part: str) -> dict:
+    found = json.loads((ROOT / "docs" / "data.json").read_text()).get(part)
+    if not found:
+        raise ValueError("The daily run has not saved this yet.")
+    return found
+
+
+def get_model_versions() -> dict:
+    """Every version of the model, which one is live, which is on trial and how the trial stands,
+    and the dated history of changes. Scores are average percent misses on past days."""
+    return _site("models")
+
+
+def get_health(grid: str) -> dict:
+    """The health checks for one grid: recent error, steady lean, how often real demand stayed in
+    the likely range, and whether inputs are unusual. Also every alert open on any grid."""
+    code, h = _grid(grid), _site("health")
+    return {"grid": GRIDS[code].name, **h["grids"][code], "open_alerts_all_grids": h["alerts"]}
+
+
+TOOLS = [list_grids, get_forecast, get_live_record, get_backtest, get_past_day,
+         get_model_versions, get_health]
