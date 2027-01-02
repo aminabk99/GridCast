@@ -88,3 +88,23 @@ def test_regression_ignores_unfinished_days(world):
     at = t.day == target
     assert before.regression[at].notna().all()
     pd.testing.assert_series_equal(before.regression[at], after.regression[at])
+
+
+def test_recent_misses_stop_at_the_deadline(world):
+    """Version 2's inputs: demand after 12:00 UTC on the issue day must not reach them."""
+    from gridcast.model import add_recent_misses
+    demand, weather = world
+    target = pd.Timestamp("2025-07-15")
+    cutoff = target - pd.Timedelta(hours=12)
+    t = features.build(demand, weather, "America/New_York", pd.date_range("2025-06-01", "2025-07-16"))
+    t["regression"] = 0.01
+    def inputs(d):
+        out = add_recent_misses(t.assign(demand=d.reindex(t.hour_utc).values))
+        return out.loc[out.day == target, [c for c in out if c.startswith("miss_")]]
+    before = inputs(demand)
+    later, earlier = demand.copy(), demand.copy()
+    later[later.index > cutoff] *= 3
+    earlier[cutoff] *= 3
+    pd.testing.assert_frame_equal(before, inputs(later))
+    assert before.notna().all()[["miss_24h", "miss_72h", "miss_168h"]].all()
+    assert not before.equals(inputs(earlier))

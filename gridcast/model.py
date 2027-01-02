@@ -14,7 +14,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from .features import columns
+from .features import LAST_DEMAND_HOUR_UTC, columns
 
 PARAMS = dict(
     learning_rate=0.06, num_leaves=31, min_data_in_leaf=60, feature_fraction=0.6,
@@ -71,9 +71,38 @@ def add_regression(t: pd.DataFrame, half_life=365, window=1200, penalty=0.3) -> 
     return t.assign(regression=out)
 
 
+def add_recent_misses(t: pd.DataFrame) -> pd.DataFrame:
+    """Add how wrong the regression has been lately, using only hours before the deadline.
+
+    If it has been 3% low all week, the trees can learn to trust it less, or lift the forecast.
+    The regression's past forecasts were fitted on earlier weeks, so these are honest misses.
+    """
+    miss = pd.Series((np.log(t.demand / t.level) - t.regression).values, pd.DatetimeIndex(t.hour_utc))
+    cutoff = t.issue_date + pd.Timedelta(hours=LAST_DEMAND_HOUR_UTC)
+    t = t.copy()
+    for hours in (24, 72, 168):
+        t[f"miss_{hours}h"] = miss.rolling(hours, min_periods=hours // 2).mean().reindex(pd.DatetimeIndex(cutoff)).values
+    two_days_ago = t.hour_utc - pd.Timedelta(days=2)
+    t["miss_same_hour"] = np.where(two_days_ago <= cutoff, miss.reindex(pd.DatetimeIndex(two_days_ago)).values, np.nan)
+    return t
+
+
+# What may differ between versions. These defaults are version 1, and must never change:
+# a new idea is a new entry in models/registry.json.
+RECIPE = {"seeds": [1, 2], "recent_misses": False, "share_with_regression": 0.5}
+
+
+def prepare(table: pd.DataFrame, recipe: dict) -> pd.DataFrame:
+    """Add the extra inputs a version asks for. Needs the whole table, not only the day ahead."""
+    return add_recent_misses(table) if {**RECIPE, **recipe}["recent_misses"] else table
+
+
 class Forecaster:
-    def __init__(self, seeds=(1, 2), threads=0):
-        self.seeds, self.threads = seeds, threads
+    def __init__(self, recipe=None, threads=0):
+        unknown = set(recipe or {}) - set(RECIPE)
+        if unknown:
+            raise ValueError(f"Unknown settings in the recipe: {sorted(unknown)}")
+        self.recipe, self.threads = {**RECIPE, **(recipe or {})}, threads
 
     def _trees(self, t, features, objective):
         age = (t.day.max() - t.day).dt.days
@@ -82,7 +111,7 @@ class Forecaster:
             categorical_feature=["day_type"], free_raw_data=False,
         )
         params = {**PARAMS, "objective": objective, "num_threads": self.threads}
-        return [lgb.train({**params, "seed": s}, data, ROUNDS) for s in self.seeds]
+        return [lgb.train({**params, "seed": s}, data, ROUNDS) for s in self.recipe["seeds"]]
 
     def fit(self, table: pd.DataFrame):
         t = table.dropna(subset=["demand", "level", "temp"])
@@ -96,4 +125,5 @@ class Forecaster:
 
     def predict(self, table: pd.DataFrame) -> np.ndarray:
         logs = [np.mean([m.predict(table[f]) for m in models], axis=0) for f, models in self.parts]
-        return np.exp(np.mean(logs, axis=0)) * table.level.values
+        w = self.recipe["share_with_regression"]
+        return np.exp((1 - w) * logs[0] + w * logs[1]) * table.level.values

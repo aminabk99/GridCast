@@ -1,0 +1,32 @@
+{
+ "ERCO": {
+  "temp": 1.31,
+  "dew_point": 1.69,
+  "solar": 0.14,
+  "demand_2d": 1.49
+ },
+ "ISNE": {
+  "temp": 1.84,
+  "dew_point": 1.55,
+  "solar": 0.19,
+  "demand_2d": 0.68
+ },
+ "MISO": {
+  "temp": 2.56,
+  "dew_point": 2.85,
+  "solar": 0.26,
+  "demand_2d": 1.53
+ },
+ "NYIS": {
+  "temp": 2.01,
+  "dew_point": 1.86,
+  "solar": 0.17,
+  "demand_2d": 1.0
+ },
+ "PJM": {
+  "temp": 2.27,
+  "dew_point": 2.68,
+  "solar": 0.14,
+  "demand_2d": 1.34
+ }
+}
